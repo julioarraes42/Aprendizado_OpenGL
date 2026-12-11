@@ -1,6 +1,6 @@
 CC      = gcc
 TARGET  = teste.exe
-SRC     = main.c src/glad.c src/shader.c
+SRC     = main.c src/glad.c src/shader.c src/stb_image.c
 CFLAGS  = -Wall -Iinclude
 LDFLAGS = -Llib -lglfw3dll -lopengl32 -lgdi32
 
