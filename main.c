@@ -9,6 +9,8 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 
 void processInput(GLFWwindow *window);
 
+void processInputMix(GLFWwindow *window, float *pointer);
+
 //settings
 const unsigned int SCR_WIDTH = 800;
 const unsigned int SCR_HEIGHT = 600;
@@ -109,26 +111,49 @@ int main(void)
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
 
-    //textura
-    unsigned int texture;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+    //textura1
+    unsigned int texture1;
+    glGenTextures(1, &texture1);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture1);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     int width, height, nrChannels;
-    unsigned char *data = stbi_load("textures/container.jpg", &width, &height, &nrChannels, 0);
-    if(data){
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+    stbi_set_flip_vertically_on_load(true);
+    unsigned char *data1 = stbi_load("textures/container.jpg", &width, &height, &nrChannels, 0);
+    if(data1){
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data1);
         glGenerateMipmap(GL_TEXTURE_2D);
     }else{
         printf("Failed to load texture\n");
     }
-    stbi_image_free(data);
+    stbi_image_free(data1);
 
+    //textura2
+    unsigned int texture2;
+    glGenTextures(1, &texture2);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, texture2);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    unsigned char *data2 = stbi_load("textures/awesomeface.png", &width, &height, &nrChannels, 0);
+    if(data2){
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data2);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }else{
+        printf("Failed to load texture\n");
+    }
+    stbi_image_free(data2);
+
+    shader_use(&ourShader);
+    shader_set_int(&ourShader, "texture1", 0);
+    shader_set_int(&ourShader, "texture2", 1);
 
     int nrAttributes;
     glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &nrAttributes);
@@ -136,10 +161,15 @@ int main(void)
 
     glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
+    float mixValue = 0.2f;
+
     while (!glfwWindowShouldClose(window))
     {
         //input
         processInput(window);
+        processInputMix(window, &mixValue);
+
+        shader_set_float(&ourShader, "mixValue", mixValue);
         
         //rendering
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -151,14 +181,10 @@ int main(void)
         //float deslocamentoValue2 = (sin(timeValue) / 2.0f) + 0.5f;
         //int deslocamento = glGetUniformLocation(ourShader.ID, "deslocamento");
 
-        glBindTexture(GL_TEXTURE_2D, texture);
-
-        shader_use(&ourShader);
-
-        shader_set_float(&ourShader, "someUniForm", 1.0f);
-
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture);
+        glBindTexture(GL_TEXTURE_2D, texture1);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, texture2);
 
         //glUniform4f(deslocamento, deslocamentoValue1, deslocamentoValue2, deslocamentoValue3, 1.0f);
         glBindVertexArray(VAOs[1]);
@@ -185,4 +211,23 @@ void processInput(GLFWwindow *window)
 {
     if(glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
+}
+
+void processInputMix(GLFWwindow *window, float *pointer){
+    static int wWasPressed = 0;
+    static int sWasPressed = 0;
+
+    int wIsPressed = glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS;
+    int sIsPressed = glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS;
+
+    if(wIsPressed && !wWasPressed){
+        *pointer += 0.1f;
+    }
+    
+    if(sIsPressed && !sWasPressed){
+        *pointer -= 0.1f;
+    }
+
+    wWasPressed = wIsPressed;
+    sWasPressed = sIsPressed;
 }
