@@ -115,3 +115,15 @@ void shader_set_int(const Shader* shader, const char* name, int value){
 void shader_set_float(const Shader* shader, const char* name, float value){
     glUniform1f(glGetUniformLocation(shader->ID, name), value);
 }
+
+void shader_set_vec4(const Shader* shader, const char* name, float x, float y, float z, float w){
+    glUniform4f(glGetUniformLocation(shader->ID, name), x, y, z, w);
+}
+
+void shader_set_vec3(const Shader* shader, const char* name, float x, float y, float z){
+    glUniform3f(glGetUniformLocation(shader->ID, name), x, y, z);
+}
+
+void shader_set_vec2(const Shader* shader, const char* name, float x, float y){
+    glUniform2f(glGetUniformLocation(shader->ID, name), x, y);
+}
